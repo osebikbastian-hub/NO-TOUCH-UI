@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>No-Touch UI System</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Three.js for 3D Demo -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <!-- Webcam Feed (Hidden but processed) -->
+    <video class="input_video" style="display: none;"></video>
+
+    <!-- Floating Cursor -->
+    <div id="gesture-cursor" class="cursor"></div>
+
+    <!-- Overlay UI -->
+    <div class="overlay-ui">
+        <div class="status-bar">
+            <div class="status-item">
+                <span id="mode-indicator">Mode: Navigation</span>
+            </div>
+            <div class="status-item">
+                FPS: <span id="fps-counter">0</span> | <span id="confidence-meter">Conf: 0%</span>
+            </div>
+            <div class="status-item">
+                Gesture: <span id="gesture-name">None</span>
+            </div>
+        </div>
+
+        <!-- Directional HUD -->
+        <div class="hud-arrows">
+            <div id="arrow-up" class="hud-arrow">▲</div>
+            <div class="hud-row">
+                <div id="arrow-left" class="hud-arrow">◀</div>
+                <div class="hud-center">✋</div>
+                <div id="arrow-right" class="hud-arrow">▶</div>
+            </div>
+            <div id="arrow-down" class="hud-arrow">▼</div>
+        </div>
+
+        <div class="camera-preview">
+            <canvas class="output_canvas" width="320" height="240"></canvas>
+            <div class="gesture-guide">
+                <div class="guide-item" id="guide-palm">✋ Scroll (Move)</div>
+                <div class="guide-item" id="guide-fist">👊 Stop</div>
+                <div class="guide-item" id="guide-point">👉 Cursor</div>
+                <div class="guide-item" id="guide-pinch">🤏 Click</div>
+            </div>
+        </div>
+
+        <button id="toggle-notouch" class="floating-btn">Disable No-Touch</button>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="container">
+        <!-- Section 1: Hero / Onboarding -->
+        <section id="hero" class="glass-panel">
+            <h1>No-Touch UI</h1>
+            <p>Control the web with your hands. Experience the future of interaction.</p>
+            <div class="mode-selector">
+                <button class="mode-btn active" data-mode="standard">Standard</button>
+                <button class="mode-btn" data-mode="hospital">Hospital (Safety)</button>
+                <button class="mode-btn" data-mode="kiosk">Public Kiosk</button>
+            </div>
+            <div class="tutorial-cards">
+                <div class="card">
+                    <div class="icon">👉</div>
+                    <h3>Point</h3>
+                    <p>Use your index finger to move the cursor.</p>
+                </div>
+                <div class="card">
+                    <div class="icon">🤏</div>
+                    <h3>Click</h3>
+                    <p>Pinch your index and thumb to click.</p>
+                </div>
+                <div class="card">
+                    <div class="icon">✋</div>
+                    <h3>Scroll</h3>
+                    <p>Open palm to scroll up, Fist to scroll down.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Scrollable Content -->
+        <section id="content-demo" class="glass-panel scroll-demo">
+            <h2>Gesture Scrolling Demo</h2>
+            <div class="scroll-content">
+                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore
+                    et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut
+                    aliquip ex ea commodo consequat.</p>
+                <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
+                    pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit
+                    anim id est laborum.</p>
+                <p>Scroll down with a fist 👊 to see more.</p>
+                <p>.....</p>
+                <p>More content here to demonstrate scrolling capability.</p>
+                <p>Even more content...</p>
+                <p>Keep scrolling...</p>
+                <p>Almost there...</p>
+                <p>Bottom of the content!</p>
+                <p>Now open your palm ✋ to scroll back up!</p>
+            </div>
+        </section>
+
+        <!-- Section 3: Interactive Components -->
+        <section id="interaction-demo" class="glass-panel">
+            <h2>Interactive Elements</h2>
+            <div class="button-grid">
+                <button class="glass-btn click-target">Button 1</button>
+                <button class="glass-btn click-target">Button 2</button>
+                <button class="glass-btn click-target">Button 3</button>
+                <button class="glass-btn click-target type-danger">Danger Zone</button>
+            </div>
+
+            <div class="media-controller">
+                <h3>Media Control</h3>
+                <div class="media-preview">
+                    <div id="volume-bar" class="volume-level" style="width: 50%;"></div>
+                </div>
+                <div class="media-controls">
+                    <button class="glass-icon">⏮</button>
+                    <button class="glass-icon" id="play-pause">▶</button>
+                    <button class="glass-icon">⏭</button>
+                </div>
+                <p class="hint">Pinch & Drag or use Slider</p>
+                <input type="range" min="0" max="100" value="50" class="glass-slider click-target">
+            </div>
+        </section>
+
+        <!-- Section 4: 3D Object Viewer -->
+        <section id="3d-demo" class="glass-panel">
+            <h2>3D Object Manipulation</h2>
+            <div id="canvas-3d"></div>
+            <p class="hint">Rotate your hand 🔄 to rotate the object. Pinch 🤏 to scale.</p>
+        </section>
+    </main>
+
+    <!-- Scripts -->
+    <script src="js/gesture-engine.js"></script>
+    <script src="js/ui-controller.js"></script>
+    <script src="js/3d-viewer.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
